@@ -79,7 +79,7 @@ const jump=document.getElementById('jump');
 jump.innerHTML=STOPS.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
 jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.i)});
 
-new GLTFLoader().load('model.glb?v=4',g=>{
+new GLTFLoader().load('model.glb?v=5',g=>{
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.side=THREE.DoubleSide;m.depthWrite=m.opacity>0.9;
     if(/^(floor-|stairs)/.test(m.name))walk.push(o)});
   scene.add(g.scene);document.getElementById('load').remove();place(1);
