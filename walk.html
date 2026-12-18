@@ -107,7 +107,10 @@ const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addE
 
 const where=document.getElementById('where');let last=performance.now();
 function frame(t){
-  const dt=Math.min((t-last)/1000,0.05);last=t;
+  const dt=Math.min((t-last)/1000,0.05);last=t;tick(dt);
+  renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+function tick(dt){
   let f=-mv.y,s=mv.x;
   if(keys.w||keys.arrowup)f=1;if(keys.s||keys.arrowdown)f=-1;if(keys.a||keys.arrowleft)s=-1;if(keys.d||keys.arrowright)s=1;
   if(f||s){const sp=SPEED*dt;feet.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp;feet.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp}
@@ -116,8 +119,9 @@ function frame(t){
   cam.position.set(feet.x,feet.y+EYE,feet.z);cam.rotation.set(pitch,yaw,0);
   const z=feet.y/FT+Z_MIN;let best=LEVELS[0];for(const L of LEVELS)if(Math.abs(L[0]-z)<Math.abs(best[0]-z))best=L;
   where.textContent=Math.abs(best[0]-z)<0.3?best[1]:'On the stairs';
-  renderer.render(scene,cam);requestAnimationFrame(frame);
 }
+// test hook: step the walk without waiting on screen frames
+window.walkTest={place,tick,state:()=>({x:+feet.x.toFixed(2),y:+feet.y.toFixed(2),z:+feet.z.toFixed(2),ftAboveMain:+(feet.y/FT+Z_MIN).toFixed(2),where:where.textContent}),keys};
 requestAnimationFrame(frame);
 </script>
 </body>
