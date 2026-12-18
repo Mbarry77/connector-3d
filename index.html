@@ -30,6 +30,7 @@ section[hidden]{display:none}
 model-viewer{width:100%;height:58vh;min-height:320px;background:var(--panel);border-radius:14px}
 .wrap{position:relative}
 .ar{position:absolute;right:12px;bottom:12px;font:600 16px Figtree,sans-serif;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:12px 18px;min-height:44px}
+.chips[hidden]{display:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scroll-snap-type:x proximity;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:8px;font:600 15px Figtree,sans-serif;color:var(--ink);background:var(--panel);border:2px solid transparent;border-radius:999px;padding:0 14px;min-height:44px}
@@ -72,7 +73,7 @@ body.locked{overflow:hidden}
 <main>
 <section id="model">
 <div class="wrap">
-<model-viewer id="mv" src="model.glb?v=6" ios-src="model.usdz?v=6" alt="3D model of the connector" camera-controls touch-action="pan-y" min-camera-orbit="auto auto 0.5m" interpolation-decay="120" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.2" environment-image="neutral">
+<model-viewer id="mv" src="solid.glb?v=1" ios-src="model.usdz?v=6" alt="3D model of the connector" camera-controls touch-action="pan-y" min-camera-orbit="auto auto 0.5m" interpolation-decay="120" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.2" environment-image="neutral">
 <button slot="ar-button" class="ar">View in your room</button>
 </model-viewer>
 <button class="fsbtn" id="fs" aria-label="Full screen">⤢ Full screen</button>
@@ -82,8 +83,9 @@ body.locked{overflow:hidden}
 <h2 style="margin-top:14px">Step inside</h2>
 <div class="chips stops" id="stops"></div>
 <p class="hint">Tap a stop to stand there at eye height, then drag to look around. Overview goes back out.</p>
-<div class="chips" id="levelchips"></div>
-<p class="hint">Tap a level to hide or show it. Drag to turn, pinch to zoom.</p>
+<div class="chips" id="looks"><button class="chip on" data-look="solid">Solid</button><button class="chip" data-look="levels">Colour by level</button></div>
+<div class="chips" id="levelchips" hidden></div>
+<p class="hint" id="lookhint">Drag to turn, pinch to zoom. Colour by level shows each floor in its own colour, and lets you hide floors.</p>
 </section>
 
 <section id="plans" hidden>
@@ -144,6 +146,10 @@ for(const id of['stops','stops2'])$(id).innerHTML=stopHTML;
 function go(i){const[n,t,o]=STOPS[i];document.querySelectorAll('.stops .chip').forEach(c=>c.classList.toggle('on',c.dataset.i==i));
  if(!t){mv.cameraTarget=home.t;mv.cameraOrbit=home.o;mv.fieldOfView=home.f}else{mv.cameraTarget=t;mv.cameraOrbit=o;mv.fieldOfView='65deg'}}
 for(const id of['stops','stops2'])$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(+b.dataset.i)});
+const LOOK={solid:'solid.glb?v=1',levels:'model.glb?v=6'};
+$('looks').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.look;
+  document.querySelectorAll('#looks .chip').forEach(c=>c.classList.toggle('on',c===b));mv.src=LOOK[k];orig.clear();
+  $('levelchips').hidden=k!=='levels';$('lookhint').textContent=k==='levels'?'Tap a level to hide or show it. Drag to turn, pinch to zoom.':'Drag to turn, pinch to zoom. Colour by level shows each floor in its own colour, and lets you hide floors.'});
 const wrap=document.querySelector('.wrap'),lc=$('levelchips'),lcHome=lc.parentNode,lcNext=lc.nextSibling;
 function full(on){wrap.classList.toggle('full',on);document.body.classList.toggle('locked',on);mv.setAttribute('touch-action',on?'none':'pan-y');
  $('fs').textContent=on?'✕ Done':'⤢ Full screen';if(on)$('levelchips2').replaceWith(lc),lc.id='levelchips';else{const ph=document.createElement('div');ph.className='chips';ph.id='levelchips2';lc.replaceWith(ph);lcHome.insertBefore(lc,lcNext)}}
