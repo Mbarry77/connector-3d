@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House connector in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#14171c,#eef1f5);--muted:light-dark(#5b6270,#a6adbb);--panel:light-dark(#f2f4f7,#171b22);--line:light-dark(#dde1e8,#2a303b);--accent:#e6261f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:20px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 14px;max-width:70ch}
+model-viewer{width:100%;height:min(68vh,640px);background:var(--panel);border-radius:14px;--poster-color:transparent}
+.ar{position:absolute;right:14px;bottom:14px;font:600 16px Figtree,sans-serif;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:12px 18px;min-height:44px}
+.wrap{position:relative}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px;margin:22px 0 40px}
+h2{font-size:20px;margin:0 0 10px}
+.lv{display:grid;grid-template-columns:16px 72px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.sw{width:16px;height:16px;border-radius:4px}
+.z{font-variant-numeric:tabular-nums;color:var(--muted)}
+ul{padding-left:18px;margin:0}li{margin:4px 0}
+.note{color:var(--muted);font-size:14px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+<h1>The house connector in 3D</h1>
+<p class="sub">The new link between the old house and the garage: six floor heights stepping up from south to north. Drag to turn it, pinch or scroll to zoom.</p>
+</header>
+<main>
+<div class="wrap">
+<model-viewer id="mv" src="model.glb" ios-src="model.usdz" alt="3D massing model of the connector" camera-controls touch-action="pan-y" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.05">
+<button slot="ar-button" class="ar">View in your room</button>
+</model-viewer>
+</div>
+<div class="grid">
+<section><h2>Levels, feet from the main floor</h2><div id="levels"></div></section>
+<section><h2>Stairs</h2><ul id="stairs"></ul></section>
+<section><h2>How to read it</h2>
+<ul>
+<li>Coloured floor plates are the six levels; faint coloured walls are the new shell, darker ones the new inside walls.</li>
+<li>Red ramps are the five stairs.</li>
+<li>Grey is the existing house and garage, cut off about 8 ft past the connector.</li>
+<li>No roof yet: the sketch does not hold one.</li>
+</ul>
+<p class="note">Concept massing from a sketch, December 2026, not for construction. On an iPhone or iPad, the 3D file also opens straight from <a href="model.usdz">the 3D file</a>.</p>
+</section>
+</div>
+</main>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<script>
+{
+const L=[["Top floor","+14'-7\"","#a33b5c"],["Old upstairs level","+10'-2\"","#6a4c93"],["Mid level (laundry)","+5'-7\"","#b06a1f"],["Main floor (kitchen, pantry)","0'-0\"","#4a7a3b"],["Garage level (mudroom, entry)","-4'-5\"","#3b6d8a"],["Basement","-9'-1\"","#8a6d3b"]];
+document.getElementById('levels').innerHTML=L.map(([n,z,c])=>`<div class="lv"><span class="sw" style="background:${c}"></span><span class="z">${z}</span><span>${n}</span></div>`).join('');
+const S=[["Basement up to garage level","8 risers, 6.99 in"],["Main down to garage level","7 risers, 7.58 in"],["Main up to mid level","9 risers, 7.44 in"],["Mid level up to old upstairs","8 risers, 6.88 in"],["Old upstairs up to top floor","7 risers, 7.56 in"]];
+document.getElementById('stairs').innerHTML=S.map(([n,r])=>`<li>${n}: ${r}</li>`).join('');
+}
+</script>
+</body>
+</html>
