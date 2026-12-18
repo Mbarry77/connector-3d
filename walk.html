@@ -52,7 +52,7 @@ const FT=0.3048, U_MID=4.27, V_MID=9.535, Z_MIN=-9.08;
 const P=(u,v,z)=>new THREE.Vector3((u-U_MID)*FT,(z-Z_MIN)*FT,-(v-V_MID)*FT);
 const EYE=1.6, STEP=0.45, SPEED=1.3, LEVELS=[[-9.08,'Basement'],[-4.42,'Garage level'],[0,'Main floor'],[5.58,'Mid level'],[10.17,'Old upstairs level'],[14.58,'Top floor']];
 const YAW={N:0,S:Math.PI,W:Math.PI/2,E:-Math.PI/2};
-const STOPS=[['Living room (existing)',11,-25,0,'N'],['Master bedroom (existing)',-6,-20,0,'N'],['Old upstairs loft (existing)',10,-12,10.17,'N'],['Garage (existing)',0,35,-4.42,'S'],['Garage-level entry',8,16,-4.42,'S'],['Kitchen',4,1.5,0,'N'],['Foot of the stairs',-5.2,4,0,'N'],['Mid landing',-9.3,14.5,5.58,'S'],['Old upstairs landing',-5,3.5,10.17,'N'],['Top floor',8,16,14.58,'S']];
+const STOPS=[['Living room (existing)',11,-25,0,'N'],['Master bedroom (existing)',-6,-20,0,'N'],['Old upstairs loft (existing)',10,-6,10.17,'S'],['Garage (existing)',0,35,-4.42,'S'],['Garage-level entry',8,16,-4.42,'S'],['Kitchen',4,1.5,0,'N'],['Foot of the stairs',-5.2,4,0,'N'],['Mid landing',-9.3,14.5,5.58,'S'],['Old upstairs landing',-5,3.5,10.17,'N'],['Top floor',8,16,14.58,'S']];
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
