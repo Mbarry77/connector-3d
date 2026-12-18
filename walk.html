@@ -33,7 +33,7 @@ canvas{display:block;touch-action:none}
 <body>
 <div id="load">Loading the model…</div>
 <div id="top"><a href="./">‹ Back</a><button id="up" aria-label="Show help">?</button><div id="where"></div></div>
-<div id="key"><span><i style="background:#f3f1ec"></i>New addition</span><span><i style="background:#6f7a8a"></i>Existing house</span></div>
+<div id="key"><span><i style="background:#f3f1ec"></i>New addition</span><span><i style="background:#4a5361"></i>Existing house</span></div>
 <div id="stick" aria-label="Move"><div id="knob"></div></div>
 <div id="jump"></div>
 <div id="help" hidden>
@@ -104,7 +104,7 @@ const jump=document.getElementById('jump');
 jump.innerHTML=STOPS.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
 jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.i)});
 
-new GLTFLoader().load('walk.glb?v=5',g=>{
+new GLTFLoader().load('walk.glb?v=6',g=>{
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.side=THREE.DoubleSide;
     const T=TEX[m.name];if(T){m.map=T[0];T[0].repeat.set(T[1],T[1]);m.color.set(0xffffff);m.needsUpdate=true}
     if(m.opacity<1){m.transparent=true;m.depthWrite=false}

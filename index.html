@@ -73,7 +73,7 @@ body.locked{overflow:hidden}
 <main>
 <section id="model">
 <div class="wrap">
-<model-viewer id="mv" src="solid.glb?v=4" ios-src="model.usdz?v=6" alt="3D model of the connector" camera-controls touch-action="pan-y" min-camera-orbit="auto auto 0.5m" interpolation-decay="120" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.0" environment-image="neutral">
+<model-viewer id="mv" src="solid.glb?v=5" ios-src="model.usdz?v=6" alt="3D model of the connector" camera-controls touch-action="pan-y" min-camera-orbit="auto auto 0.5m" interpolation-decay="120" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.0" tone-mapping="neutral" environment-image="neutral">
 <button slot="ar-button" class="ar">View in your room</button>
 </model-viewer>
 <button class="fsbtn" id="fs" aria-label="Full screen">⤢ Full screen</button>
@@ -85,7 +85,7 @@ body.locked{overflow:hidden}
 <p class="hint">Tap a stop to stand there at eye height, then drag to look around. Overview goes back out.</p>
 <div class="chips" id="looks"><button class="chip on" data-look="solid">Solid</button><button class="chip" data-look="levels">Colour by level</button></div>
 <div class="chips" id="levelchips" hidden></div>
-<p class="hint" id="key3d" style="display:flex;gap:16px;align-items:center;margin-top:10px"><span><span class="dot" style="background:#f3f1ec;vertical-align:-2px"></span> New addition (white walls, wood floors)</span><span><span class="dot" style="background:#6f7a8a;vertical-align:-2px"></span> Existing house and garage</span></p>
+<p class="hint" id="key3d" style="display:flex;gap:16px;align-items:center;margin-top:10px"><span><span class="dot" style="background:#f3f1ec;vertical-align:-2px"></span> New addition (white walls, wood floors)</span><span><span class="dot" style="background:#4a5361;vertical-align:-2px"></span> Existing house and garage</span></p>
 <p class="hint" id="lookhint">Drag to turn, pinch to zoom. Colour by level shows each floor in its own colour, and lets you hide floors.</p>
 </section>
 
@@ -147,7 +147,7 @@ for(const id of['stops','stops2'])$(id).innerHTML=stopHTML;
 function go(i){const[n,t,o]=STOPS[i];document.querySelectorAll('.stops .chip').forEach(c=>c.classList.toggle('on',c.dataset.i==i));
  if(!t){mv.cameraTarget=home.t;mv.cameraOrbit=home.o;mv.fieldOfView=home.f}else{mv.cameraTarget=t;mv.cameraOrbit=o;mv.fieldOfView='65deg'}}
 for(const id of['stops','stops2'])$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(+b.dataset.i)});
-const LOOK={solid:'solid.glb?v=4',levels:'model.glb?v=6'};
+const LOOK={solid:'solid.glb?v=5',levels:'model.glb?v=6'};
 $('looks').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.look;
   document.querySelectorAll('#looks .chip').forEach(c=>c.classList.toggle('on',c===b));mv.src=LOOK[k];orig.clear();
   $('levelchips').hidden=k!=='levels';$('key3d').style.display=k==='solid'?'flex':'none';$('lookhint').textContent=k==='levels'?'Tap a level to hide or show it. Drag to turn, pinch to zoom.':'Drag to turn, pinch to zoom. Colour by level shows each floor in its own colour, and lets you hide floors.'});
