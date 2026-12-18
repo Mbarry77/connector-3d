@@ -101,7 +101,7 @@ const jump=document.getElementById('jump');
 jump.innerHTML=STOPS.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
 jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.i)});
 
-new GLTFLoader().load('walk.glb?v=1',g=>{
+new GLTFLoader().load('walk.glb?v=2',g=>{
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.side=THREE.DoubleSide;
     const T=TEX[m.name];if(T){m.map=T[0];T[0].repeat.set(T[1],T[1]);m.color.set(0xffffff);m.needsUpdate=true}
     if(m.name==='glass'){m.transparent=true;m.depthWrite=false}
