@@ -19,6 +19,8 @@ canvas{display:block;touch-action:none}
 #jump::-webkit-scrollbar{display:none}
 #jump button{flex:none;font:600 14px inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.12);border:2px solid transparent;border-radius:999px;padding:0 14px;min-height:44px}
 #jump button.on{border-color:var(--ink)}
+#key{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 60px);display:flex;flex-direction:column;gap:4px;font-size:13px;background:#0e1116b3;border-radius:10px;padding:6px 10px}
+#key span{display:flex;align-items:center;gap:6px}#key i{width:12px;height:12px;border-radius:3px;display:inline-block}
 #stick{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.25);touch-action:none}
 #knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
 #help{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,88vw);background:#1a1f27f2;border-radius:16px;padding:18px 18px 14px;line-height:1.45}
@@ -31,12 +33,13 @@ canvas{display:block;touch-action:none}
 <body>
 <div id="load">Loading the model…</div>
 <div id="top"><a href="./">‹ Back</a><button id="up" aria-label="Show help">?</button><div id="where"></div></div>
+<div id="key"><span><i style="background:#f3f1ec"></i>New addition</span><span><i style="background:#9d9d9b"></i>Existing house</span></div>
 <div id="stick" aria-label="Move"><div id="knob"></div></div>
 <div id="jump"></div>
 <div id="help" hidden>
 <h1>Walk through</h1>
 <p><b>Move:</b> push the circle at the bottom left.<br><b>Look:</b> drag anywhere else on the screen.</p>
-<p>The stairs carry you up and down. The buttons along the bottom jump you to a spot.</p>
+<p>White walls and wood floors are the new addition; grey is the existing house and garage. The stairs carry you up and down. The buttons along the bottom jump you to a spot.</p>
 <p style="color:var(--muted);font-size:13px">A concept model from the sketch: walls stop you, doors and openings let you through. No roof yet, so the top floor is open to the sky. On a computer: arrow keys or WASD, and drag to look.</p>
 <button id="go">Start walking</button>
 </div>
@@ -49,7 +52,7 @@ const FT=0.3048, U_MID=4.27, V_MID=9.535, Z_MIN=-9.08;
 const P=(u,v,z)=>new THREE.Vector3((u-U_MID)*FT,(z-Z_MIN)*FT,-(v-V_MID)*FT);
 const EYE=1.6, STEP=0.45, SPEED=1.3, LEVELS=[[-9.08,'Basement'],[-4.42,'Garage level'],[0,'Main floor'],[5.58,'Mid level'],[10.17,'Old upstairs level'],[14.58,'Top floor']];
 const YAW={N:0,S:Math.PI,W:Math.PI/2,E:-Math.PI/2};
-const STOPS=[['Garage-level entry',8,16,-4.42,'S'],['Kitchen',4,1.5,0,'N'],['Foot of the stairs',-5.2,4,0,'N'],['Mid landing',-9.3,14.5,5.58,'S'],['Old upstairs landing',-5,3.5,10.17,'N'],['Top floor',8,16,14.58,'S']];
+const STOPS=[['Living room (existing)',11,-25,0,'N'],['Master bedroom (existing)',-6,-20,0,'N'],['Old upstairs loft (existing)',10,-12,10.17,'N'],['Garage (existing)',0,35,-4.42,'S'],['Garage-level entry',8,16,-4.42,'S'],['Kitchen',4,1.5,0,'N'],['Foot of the stairs',-5.2,4,0,'N'],['Mid landing',-9.3,14.5,5.58,'S'],['Old upstairs landing',-5,3.5,10.17,'N'],['Top floor',8,16,14.58,'S']];
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
@@ -101,13 +104,13 @@ const jump=document.getElementById('jump');
 jump.innerHTML=STOPS.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
 jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.i)});
 
-new GLTFLoader().load('walk.glb?v=3',g=>{
+new GLTFLoader().load('walk.glb?v=4',g=>{
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.side=THREE.DoubleSide;
     const T=TEX[m.name];if(T){m.map=T[0];T[0].repeat.set(T[1],T[1]);m.color.set(0xffffff);m.needsUpdate=true}
     if(m.opacity<1){m.transparent=true;m.depthWrite=false}
-    if(/^(wood-floor|tile-floor|concrete|tread|ground)$/.test(m.name))walk.push(o);
-    if(/^(wall|wall-ext|wall-existing|brick|rail|glass)$/.test(m.name))solid.push(o)});
-  scene.add(g.scene);document.getElementById('load').remove();place(1);
+    if(/^(wood-floor|tile-floor|concrete|tread|ground|old-floor)$/.test(m.name))walk.push(o);
+    if(/^(wall|wall-ext|old-wall|old-wall-ext|brick|rail|glass)$/.test(m.name))solid.push(o)});
+  scene.add(g.scene);document.getElementById('load').remove();place(5);
   if(!localStorage.getItem('walkHelpSeen'))document.getElementById('help').hidden=false;
 },undefined,()=>{document.getElementById('load').textContent='The model did not load. Check the connection and reload.'});
 const help=document.getElementById('help');
