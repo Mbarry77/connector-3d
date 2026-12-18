@@ -25,7 +25,7 @@ canvas{display:block;touch-action:none}
 #help h1{font-size:19px;margin:0 0 8px}
 #help p{margin:0 0 8px;color:#d5dae2}
 #help button{width:100%;margin-top:6px;font:600 16px inherit;font-family:inherit;background:var(--accent);color:#fff;border:0;border-radius:12px;min-height:48px}
-#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--bg)}
 </style>
 </head>
 <body>
@@ -37,7 +37,7 @@ canvas{display:block;touch-action:none}
 <h1>Walk through</h1>
 <p><b>Move:</b> push the circle at the bottom left.<br><b>Look:</b> drag anywhere else on the screen.</p>
 <p>The stairs carry you up and down. The buttons along the bottom jump you to a spot.</p>
-<p style="color:var(--muted);font-size:13px">A rough model: walls are see-through and you can pass through them, since doors are not drawn yet. On a computer: arrow keys or WASD, and drag to look.</p>
+<p style="color:var(--muted);font-size:13px">A concept model from the sketch: walls stop you, doors and openings let you through. No roof yet, so the top floor is open to the sky. On a computer: arrow keys or WASD, and drag to look.</p>
 <button id="go">Start walking</button>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -54,16 +54,34 @@ const STOPS=[['Garage-level entry',8,16,-4.42,'S'],['Kitchen',4,1.5,0,'N'],['Foo
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 document.body.prepend(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x0e1116);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcd6ea);scene.fog=new THREE.Fog(0xbcd6ea,25,70);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.05,200);cam.rotation.order='YXZ';
-scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.6));
-const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(6,12,8);scene.add(sun);
-const grid=new THREE.GridHelper(40,40,0x3a4250,0x262c36);grid.position.y=0.002;scene.add(grid);
+scene.add(new THREE.HemisphereLight(0xeaf2ff,0x8a7f6e,1.5));
+const sun=new THREE.DirectionalLight(0xfff3e0,1.6);sun.position.set(-8,14,10);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xdfe9ff,0.5);fill.position.set(8,6,-10);scene.add(fill);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
-const walk=[], ray=new THREE.Raycaster();
+const walk=[], solid=[], ray=new THREE.Raycaster();
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({visible:false}));
 scene.add(ground);walk.push(ground);
+
+// small generated textures, 1 m per repeat, no downloads
+function tex(draw,size=256){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const wood=(base,dark)=>tex((g,n)=>{const rows=7,h=n/rows;for(let r=0;r<rows;r++){let x=-rnd()*n;while(x<n){const L=n*(0.45+rnd()*0.6);
+  const k=0.85+rnd()*0.3;g.fillStyle=`rgb(${base.map(v=>Math.min(255,v*k|0))})`;g.fillRect(x,r*h,L,h);
+  g.globalAlpha=.12;g.strokeStyle=`rgb(${dark})`;for(let i=0;i<5;i++){g.beginPath();const y=r*h+rnd()*h;g.moveTo(x,y);g.bezierCurveTo(x+L*.3,y+rnd()*4-2,x+L*.6,y+rnd()*4-2,x+L,y);g.stroke()}
+  g.globalAlpha=.55;g.fillStyle=`rgb(${dark})`;g.fillRect(x,r*h,1.5,h);g.globalAlpha=1;x+=L}
+  g.globalAlpha=.5;g.fillStyle=`rgb(${dark})`;g.fillRect(0,r*h,n,1.2);g.globalAlpha=1}});
+const tile=tex((g,n)=>{const k=2,s=n/k;for(let i=0;i<k;i++)for(let j=0;j<k;j++){const v=176+rnd()*14|0;g.fillStyle=`rgb(${v},${v-2},${v-6})`;g.fillRect(i*s,j*s,s,s)}
+  g.fillStyle='#8d8a84';for(let i=0;i<=k;i++){g.fillRect(i*s-1.5,0,3,n);g.fillRect(0,i*s-1.5,n,3)}});
+const concrete=tex((g,n)=>{g.fillStyle='#9a9a95';g.fillRect(0,0,n,n);for(let i=0;i<1600;i++){const v=130+rnd()*50|0;g.fillStyle=`rgba(${v},${v},${v-4},.35)`;g.fillRect(rnd()*n,rnd()*n,2,2)}});
+const brick=tex((g,n)=>{g.fillStyle='#d8cfc2';g.fillRect(0,0,n,n);const rows=13,h=n/rows,w=n/4;for(let r=0;r<rows;r++)for(let i=-1;i<5;i++){const k=0.85+rnd()*0.3;
+  g.fillStyle=`rgb(${158*k|0},${90*k|0},${70*k|0})`;g.fillRect(i*w+(r%2)*w/2+1.5,r*h+1.5,w-3,h-3)}});
+const grass=tex((g,n)=>{g.fillStyle='#6f7a5c';g.fillRect(0,0,n,n);for(let i=0;i<2500;i++){const v=rnd();g.fillStyle=v<.5?'rgba(80,96,60,.5)':'rgba(140,140,100,.35)';g.fillRect(rnd()*n,rnd()*n,1.5,3)}});
+const TEX={'wood-floor':[wood([176,128,84],[90,60,36]),1],'tread':[wood([150,100,60],[70,45,25]),1],'tile-floor':[tile,1],'concrete':[concrete,1],'brick':[brick,1],'ground':[grass,0.25]};
 
 let feet=new THREE.Vector3(), yaw=0, pitch=0, vy=0;
 function floorBelow(x,z,fromY){
@@ -71,6 +89,10 @@ function floorBelow(x,z,fromY){
   for(const h of ray.intersectObjects(walk,false)){if(!h.face||Math.abs(h.face.normal.y)>0.7||h.object===ground)return h.point.y}
   return 0;
 }
+const hray=new THREE.Raycaster();
+function blocked(mx,mz){const L=Math.hypot(mx,mz);if(!L||!solid.length)return false;const d=new THREE.Vector3(mx/L,0,mz/L);
+  for(const h of[0.35,1.0,1.5]){hray.set(new THREE.Vector3(feet.x,feet.y+h,feet.z),d);hray.far=L+0.28;if(hray.intersectObjects(solid,false).length)return true}
+  return false}
 function place(i){
   const[n,u,v,z,d]=STOPS[i];const p=P(u,v,z);feet.set(p.x,floorBelow(p.x,p.z,p.y+STEP),p.z);yaw=YAW[d];pitch=0;vy=0;
   document.querySelectorAll('#jump button').forEach((b,j)=>b.classList.toggle('on',j===i));
@@ -79,9 +101,12 @@ const jump=document.getElementById('jump');
 jump.innerHTML=STOPS.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
 jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.i)});
 
-new GLTFLoader().load('model.glb?v=5',g=>{
-  g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.side=THREE.DoubleSide;m.depthWrite=m.opacity>0.9;
-    if(/^(floor-|stairs)/.test(m.name))walk.push(o)});
+new GLTFLoader().load('walk.glb?v=1',g=>{
+  g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.side=THREE.DoubleSide;
+    const T=TEX[m.name];if(T){m.map=T[0];T[0].repeat.set(T[1],T[1]);m.color.set(0xffffff);m.needsUpdate=true}
+    if(m.name==='glass'){m.transparent=true;m.depthWrite=false}
+    if(/^(wood-floor|tile-floor|concrete|tread|ground)$/.test(m.name))walk.push(o);
+    if(/^(wall|wall-existing|brick|rail|glass)$/.test(m.name))solid.push(o)});
   scene.add(g.scene);document.getElementById('load').remove();place(1);
   if(!localStorage.getItem('walkHelpSeen'))document.getElementById('help').hidden=false;
 },undefined,()=>{document.getElementById('load').textContent='The model did not load. Check the connection and reload.'});
@@ -113,7 +138,8 @@ function frame(t){
 function tick(dt){
   let f=-mv.y,s=mv.x;
   if(keys.w||keys.arrowup)f=1;if(keys.s||keys.arrowdown)f=-1;if(keys.a||keys.arrowleft)s=-1;if(keys.d||keys.arrowright)s=1;
-  if(f||s){const sp=SPEED*dt;feet.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp;feet.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp}
+  if(f||s){const sp=SPEED*dt;const mx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,mz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;
+    if(!blocked(mx,mz))feet.x+=mx,feet.z+=mz;else if(!blocked(mx,0))feet.x+=mx;else if(!blocked(0,mz))feet.z+=mz}
   const fy=floorBelow(feet.x,feet.z,feet.y+STEP);
   if(fy>=feet.y-0.02){feet.y+=(fy-feet.y)*Math.min(1,dt*18);vy=0}else{vy-=9.8*dt;feet.y=Math.max(fy,feet.y+vy*dt)}
   cam.position.set(feet.x,feet.y+EYE,feet.z);cam.rotation.set(pitch,yaw,0);
