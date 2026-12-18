@@ -72,12 +72,13 @@ body.locked{overflow:hidden}
 <main>
 <section id="model">
 <div class="wrap">
-<model-viewer id="mv" src="model.glb?v=3" ios-src="model.usdz?v=3" alt="3D model of the connector" camera-controls touch-action="pan-y" min-camera-orbit="auto auto 0.5m" interpolation-decay="120" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.2" environment-image="neutral">
+<model-viewer id="mv" src="model.glb?v=4" ios-src="model.usdz?v=4" alt="3D model of the connector" camera-controls touch-action="pan-y" min-camera-orbit="auto auto 0.5m" interpolation-decay="120" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.2" environment-image="neutral">
 <button slot="ar-button" class="ar">View in your room</button>
 </model-viewer>
 <button class="fsbtn" id="fs" aria-label="Full screen">⤢ Full screen</button>
 <div class="fsbar"><div class="chips stops" id="stops2"></div><div class="chips" id="levelchips2"></div></div>
 </div>
+<a class="btn" href="walk.html" style="background:var(--accent);color:#fff;margin-top:14px">Walk through it ›</a>
 <h2 style="margin-top:14px">Step inside</h2>
 <div class="chips stops" id="stops"></div>
 <p class="hint">Tap a stop to stand there at eye height, then drag to look around. Overview goes back out.</p>

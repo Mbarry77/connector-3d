@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e1116">
+<title>Walk through · House connector</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#0e1116;--ink:#f2f4f7;--muted:#9aa4b2;--accent:#d8432f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;gap:8px;align-items:center;background:linear-gradient(#0e1116e6,#0e111600)}
+#top a,#top button{flex:none;font:600 15px inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:0 14px;min-height:44px;display:flex;align-items:center;text-decoration:none}
+#where{flex:1;min-width:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+#jump{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:8px;overflow-x:auto;padding:0 10px 0 170px;scrollbar-width:none}
+#jump::-webkit-scrollbar{display:none}
+#jump button{flex:none;font:600 14px inherit;font-family:inherit;color:var(--ink);background:rgba(255,255,255,.12);border:2px solid transparent;border-radius:999px;padding:0 14px;min-height:44px}
+#jump button.on{border-color:var(--ink)}
+#stick{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.25);touch-action:none}
+#knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
+#help{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,88vw);background:#1a1f27f2;border-radius:16px;padding:18px 18px 14px;line-height:1.45}
+#help h1{font-size:19px;margin:0 0 8px}
+#help p{margin:0 0 8px;color:#d5dae2}
+#help button{width:100%;margin-top:6px;font:600 16px inherit;font-family:inherit;background:var(--accent);color:#fff;border:0;border-radius:12px;min-height:48px}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="load">Loading the model…</div>
+<div id="top"><a href="./">‹ Back</a><button id="up" aria-label="Show help">?</button><div id="where"></div></div>
+<div id="stick" aria-label="Move"><div id="knob"></div></div>
+<div id="jump"></div>
+<div id="help" hidden>
+<h1>Walk through</h1>
+<p><b>Move:</b> push the circle at the bottom left.<br><b>Look:</b> drag anywhere else on the screen.</p>
+<p>The stairs carry you up and down. The buttons along the bottom jump you to a spot.</p>
+<p style="color:var(--muted);font-size:13px">A rough model: walls are see-through and you can pass through them, since doors are not drawn yet. On a computer: arrow keys or WASD, and drag to look.</p>
+<button id="go">Start walking</button>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const FT=0.3048, U_MID=4.27, V_MID=9.535, Z_MIN=-9.08;
+const P=(u,v,z)=>new THREE.Vector3((u-U_MID)*FT,(z-Z_MIN)*FT,-(v-V_MID)*FT);
+const EYE=1.6, STEP=0.45, SPEED=1.3, LEVELS=[[-9.08,'Basement'],[-4.42,'Garage level'],[0,'Main floor'],[5.58,'Mid level'],[10.17,'Old upstairs level'],[14.58,'Top floor']];
+const YAW={N:0,S:Math.PI,W:Math.PI/2,E:-Math.PI/2};
+const STOPS=[['Garage-level entry',8,16,-4.42,'S'],['Kitchen',4,1.5,0,'N'],['Foot of the stairs',-5.2,4,0,'N'],['Mid landing',-9.3,14.5,5.58,'S'],['Old upstairs landing',-5,3.5,10.17,'N'],['Top floor',8,16,14.58,'S']];
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0e1116);
+const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.05,200);cam.rotation.order='YXZ';
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(6,12,8);scene.add(sun);
+const grid=new THREE.GridHelper(40,40,0x3a4250,0x262c36);grid.position.y=0.002;scene.add(grid);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+
+const walk=[], ray=new THREE.Raycaster();
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({visible:false}));
+scene.add(ground);walk.push(ground);
+
+let feet=new THREE.Vector3(), yaw=0, pitch=0, vy=0;
+function floorBelow(x,z,fromY){
+  ray.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0));ray.far=60;
+  for(const h of ray.intersectObjects(walk,false)){if(!h.face||Math.abs(h.face.normal.y)>0.7||h.object===ground)return h.point.y}
+  return 0;
+}
+function place(i){
+  const[n,u,v,z,d]=STOPS[i];const p=P(u,v,z);feet.set(p.x,floorBelow(p.x,p.z,p.y+STEP),p.z);yaw=YAW[d];pitch=0;vy=0;
+  document.querySelectorAll('#jump button').forEach((b,j)=>b.classList.toggle('on',j===i));
+}
+const jump=document.getElementById('jump');
+jump.innerHTML=STOPS.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
+jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.i)});
+
+new GLTFLoader().load('model.glb?v=4',g=>{
+  g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.side=THREE.DoubleSide;m.depthWrite=m.opacity>0.9;
+    if(/^(floor-|stairs)/.test(m.name))walk.push(o)});
+  scene.add(g.scene);document.getElementById('load').remove();place(1);
+  if(!localStorage.getItem('walkHelpSeen'))document.getElementById('help').hidden=false;
+},undefined,()=>{document.getElementById('load').textContent='The model did not load. Check the connection and reload.'});
+const help=document.getElementById('help');
+document.getElementById('go').onclick=()=>{help.hidden=true;try{localStorage.setItem('walkHelpSeen','1')}catch(e){}};
+document.getElementById('up').onclick=()=>{help.hidden=false};
+
+// joystick
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let mv={x:0,y:0},stickId=null;
+function stickAt(e){const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-70)/55,y=(e.clientY-r.top-70)/55;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
+  mv={x,y};knob.style.transform=`translate(${x*45}px,${y*45}px)`}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickAt(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickAt(e)});
+const stickEnd=e=>{if(e.pointerId!==stickId)return;stickId=null;mv={x:0,y:0};knob.style.transform=''};
+stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
+// look
+const cv=renderer.domElement;let lookId=null,lx=0,ly=0;
+cv.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;cv.setPointerCapture(e.pointerId);lx=e.clientX;ly=e.clientY});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;yaw+=(e.clientX-lx)*0.005;pitch=Math.max(-1.3,Math.min(1.3,pitch+(e.clientY-ly)*0.005));lx=e.clientX;ly=e.clientY});
+const lookEnd=e=>{if(e.pointerId===lookId)lookId=null};cv.addEventListener('pointerup',lookEnd);cv.addEventListener('pointercancel',lookEnd);
+// keys
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+const where=document.getElementById('where');let last=performance.now();
+function frame(t){
+  const dt=Math.min((t-last)/1000,0.05);last=t;
+  let f=-mv.y,s=mv.x;
+  if(keys.w||keys.arrowup)f=1;if(keys.s||keys.arrowdown)f=-1;if(keys.a||keys.arrowleft)s=-1;if(keys.d||keys.arrowright)s=1;
+  if(f||s){const sp=SPEED*dt;feet.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp;feet.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp}
+  const fy=floorBelow(feet.x,feet.z,feet.y+STEP);
+  if(fy>=feet.y-0.02){feet.y+=(fy-feet.y)*Math.min(1,dt*18);vy=0}else{vy-=9.8*dt;feet.y=Math.max(fy,feet.y+vy*dt)}
+  cam.position.set(feet.x,feet.y+EYE,feet.z);cam.rotation.set(pitch,yaw,0);
+  const z=feet.y/FT+Z_MIN;let best=LEVELS[0];for(const L of LEVELS)if(Math.abs(L[0]-z)<Math.abs(best[0]-z))best=L;
+  where.textContent=Math.abs(best[0]-z)<0.3?best[1]:'On the stairs';
+  renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
