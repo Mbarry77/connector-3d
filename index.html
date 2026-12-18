@@ -47,6 +47,15 @@ th{font-size:13px;color:var(--muted);font-weight:600}
 .btn{display:flex;align-items:center;justify-content:center;font:600 16px Figtree,sans-serif;color:var(--ink);background:var(--panel);border-radius:12px;min-height:48px;text-decoration:none;margin-top:16px}
 .note{color:var(--muted);font-size:14px}
 @media(min-width:800px){model-viewer{height:66vh}}
+.fsbtn{position:absolute;right:12px;top:12px;font:600 15px Figtree,sans-serif;background:rgba(14,17,22,.78);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:0 16px;min-height:44px;z-index:3}
+.wrap.full{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap.full model-viewer{flex:1;height:auto;min-height:0;border-radius:0}
+.wrap.full .fsbtn{top:calc(12px + env(safe-area-inset-top))}
+.wrap .fsbar{display:none}
+.wrap.full .fsbar{display:block;padding:0 12px 8px}
+.wrap.full .fsbar .chips{padding-top:8px}
+.stops .chip{font-size:14px}
+body.locked{overflow:hidden}
 </style>
 </head>
 <body>
@@ -63,10 +72,15 @@ th{font-size:13px;color:var(--muted);font-weight:600}
 <main>
 <section id="model">
 <div class="wrap">
-<model-viewer id="mv" src="model.glb?v=2" ios-src="model.usdz?v=2" alt="3D model of the connector" camera-controls touch-action="pan-y" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.2" environment-image="neutral">
+<model-viewer id="mv" src="model.glb?v=3" ios-src="model.usdz?v=3" alt="3D model of the connector" camera-controls touch-action="pan-y" min-camera-orbit="auto auto 0.5m" interpolation-decay="120" ar ar-modes="quick-look webxr scene-viewer" camera-orbit="-35deg 68deg auto" shadow-intensity="0.6" exposure="1.2" environment-image="neutral">
 <button slot="ar-button" class="ar">View in your room</button>
 </model-viewer>
+<button class="fsbtn" id="fs" aria-label="Full screen">⤢ Full screen</button>
+<div class="fsbar"><div class="chips stops" id="stops2"></div><div class="chips" id="levelchips2"></div></div>
 </div>
+<h2 style="margin-top:14px">Step inside</h2>
+<div class="chips stops" id="stops"></div>
+<p class="hint">Tap a stop to stand there at eye height, then drag to look around. Overview goes back out.</p>
 <div class="chips" id="levelchips"></div>
 <p class="hint">Tap a level to hide or show it. Drag to turn, pinch to zoom.</p>
 </section>
@@ -122,6 +136,18 @@ $('planchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if
 $('levtab').innerHTML=[...LV].reverse().map(([k,n,z,c])=>`<tr><td><span class="dot" style="background:${c};margin-right:8px;vertical-align:-2px"></span>${n}</td><td class="n">${z}</td></tr>`).join('');
 $('roomtab').innerHTML=ROOMS.map(([l,r,a])=>`<tr><td>${l}</td><td>${r}</td><td class="n">${a} sf</td></tr>`).join('');
 $('stairtab').innerHTML=STAIRS.map(([n,r])=>`<tr><td>${n}</td><td class="n">${r}</td></tr>`).join('');
+const STOPS=[["Overview",null,null],["Garage-level entry, looking south","1.14m 3.02m 0.53m","180deg 90deg 2.5m"],["Kitchen, looking north to the stairs","-0.08m 4.37m -0.05m","0deg 90deg 2.5m"],["Foot of the stairs, looking north","-2.83m 4.37m -0.66m","0deg 90deg 2.5m"],["Mid landing, looking south","-3.44m 6.07m 0.53m","180deg 90deg 2.5m"],["Old upstairs landing, looking north","-3.44m 7.47m -0.36m","0deg 90deg 2.5m"],["Top floor, looking south","1.14m 8.81m 0.53m","180deg 90deg 2.5m"]];
+const home={t:mv.getAttribute('camera-target')||'auto auto auto',o:mv.getAttribute('camera-orbit'),f:mv.getAttribute('field-of-view')||'auto'};
+const stopHTML=STOPS.map(([n],i)=>`<button class="chip${i?'':' on'}" data-i="${i}">${n}</button>`).join('');
+for(const id of['stops','stops2'])$(id).innerHTML=stopHTML;
+function go(i){const[n,t,o]=STOPS[i];document.querySelectorAll('.stops .chip').forEach(c=>c.classList.toggle('on',c.dataset.i==i));
+ if(!t){mv.cameraTarget=home.t;mv.cameraOrbit=home.o;mv.fieldOfView=home.f}else{mv.cameraTarget=t;mv.cameraOrbit=o;mv.fieldOfView='65deg'}}
+for(const id of['stops','stops2'])$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(+b.dataset.i)});
+const wrap=document.querySelector('.wrap'),lc=$('levelchips'),lcHome=lc.parentNode,lcNext=lc.nextSibling;
+function full(on){wrap.classList.toggle('full',on);document.body.classList.toggle('locked',on);mv.setAttribute('touch-action',on?'none':'pan-y');
+ $('fs').textContent=on?'✕ Done':'⤢ Full screen';if(on)$('levelchips2').replaceWith(lc),lc.id='levelchips';else{const ph=document.createElement('div');ph.className='chips';ph.id='levelchips2';lc.replaceWith(ph);lcHome.insertBefore(lc,lcNext)}}
+$('fs').addEventListener('click',()=>full(!wrap.classList.contains('full')));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wrap.classList.contains('full'))full(false)});
 }
 </script>
 </body>
